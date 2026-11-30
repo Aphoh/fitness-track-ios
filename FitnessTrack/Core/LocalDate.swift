@@ -44,6 +44,10 @@ public enum LocalDate {
         return Calendar.current.date(from: DateComponents(year: p[0], month: p[1], day: p[2], hour: 12)) ?? .now
     }
 
+    /// Plan days run Sunday → Saturday.
+    public static let weekOrder = [6, 0, 1, 2, 3, 4, 5]
+    public static func sortedDays(_ days: [Int]) -> [Int] { weekOrder.filter(Set(days).contains) }
+
     public static let dayShort = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
     public static let dayLong = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 

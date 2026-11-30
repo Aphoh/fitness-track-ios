@@ -139,7 +139,7 @@ extension AppState {
             planID[p.ref] = id
             plans.append(Plan(id: id, name: p.name, isActive: active, startedAt: p.started_at,
                               createdAt: p.created_at.map { String($0.prefix(10)) } ?? today, weekCount: p.week_count ?? 4,
-                              days: Array(Set(p.days)).sorted()))
+                              days: LocalDate.sortedDays(p.days)))
             for s in p.schedule {
                 schedule.append(ScheduleSlot(id: newID(), planID: id, dayOfWeek: s.day_of_week, exerciseID: exID[s.exercise]!, setCount: s.set_count, position: s.position ?? 0))
             }

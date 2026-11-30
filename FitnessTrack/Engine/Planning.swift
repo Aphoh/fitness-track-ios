@@ -50,13 +50,18 @@ extension AppState {
         plans.sorted { a, b in a.isActive != b.isActive ? a.isActive : (a.createdAt, a.id) > (b.createdAt, b.id) }
     }
 
+    /// Re-sorts stored plan days into the current week order (files written before Sunday-first).
+    mutating func normalizeDayOrder() {
+        for i in plans.indices { plans[i].days = LocalDate.sortedDays(plans[i].days) }
+    }
+
     @discardableResult
     mutating func createPlan(name: String, days: [Int], today: String) throws -> Int {
         let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !n.isEmpty, n.count <= 100 else { throw EngineError.invalid("Name is required") }
         guard days.allSatisfy({ (0...6).contains($0) }) else { throw EngineError.invalid("Invalid days") }
         let id = newID()
-        plans.append(Plan(id: id, name: n, createdAt: today, days: Array(Set(days)).sorted()))
+        plans.append(Plan(id: id, name: n, createdAt: today, days: LocalDate.sortedDays(days)))
         return id
     }
 
@@ -76,7 +81,7 @@ extension AppState {
     mutating func setPlanDays(_ id: Int, days: [Int]) throws {
         guard let i = plans.firstIndex(where: { $0.id == id }) else { throw EngineError.notFound("Plan not found") }
         guard days.allSatisfy({ (0...6).contains($0) }) else { throw EngineError.invalid("Invalid days") }
-        plans[i].days = Array(Set(days)).sorted()
+        plans[i].days = LocalDate.sortedDays(days)
     }
 
     /// Deleting a plan keeps its sessions (history) but detaches them.

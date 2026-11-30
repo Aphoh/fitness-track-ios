@@ -137,7 +137,7 @@ struct DayToggles: View {
     @Binding var days: Set<Int>
     var body: some View {
         HStack(spacing: 6) {
-            ForEach(0..<7, id: \.self) { d in
+            ForEach(LocalDate.weekOrder, id: \.self) { d in
                 let on = days.contains(d)
                 Button {
                     if on { days.remove(d) } else { days.insert(d) }

@@ -65,6 +65,23 @@ struct SessionLifecycleTests {
         #expect(cal[1].days[0].isCurrent == true)
     }
 
+    @Test func sundayIsTheFirstDayOfTheWeek() throws {
+        var s = fresh()
+        let pid = try makePlan(&s, days: [1, 6], [("Bench Press", 1, 1), ("Squat", 6, 1)])
+        #expect(s.plan(pid)?.days == [6, 1])
+        let cur = try #require(s.currentSlot(plan: s.plan(pid)!))
+        #expect(cur.week == 1 && cur.dow == 6)
+        #expect(try s.openSlot(plan: pid, week: 1, dow: 1).isLocked)
+    }
+
+    @MainActor @Test func mondayFirstPlanDaysAreReorderedOnLoad() throws {
+        var s = fresh()
+        let pid = try makePlan(&s, days: [1, 6], [("Squat", 6, 1)])
+        s.plans[s.plans.firstIndex { $0.id == pid }!].days = [1, 6]
+        let loaded = try StateStore.decode(JSONEncoder().encode(s))
+        #expect(loaded.plan(pid)?.days == [6, 1])
+    }
+
     @Test func unloggingReopensSessionAndRemovesNextTargets() throws {
         var s = fresh()
         let pid = try makePlan(&s, [("Squat", 0, 1)])
