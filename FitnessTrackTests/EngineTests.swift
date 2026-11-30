@@ -65,6 +65,40 @@ struct SessionLifecycleTests {
         #expect(cal[1].days[0].isCurrent == true)
     }
 
+    @Test func sundayIsTheFirstDayOfTheWeek() throws {
+        var s = fresh()
+        let pid = try makePlan(&s, days: [1, 6], [("Bench Press", 1, 1), ("Squat", 6, 1)])
+        #expect(s.plan(pid)?.days == [6, 1])
+        let cur = try #require(s.currentSlot(plan: s.plan(pid)!))
+        #expect(cur.week == 1 && cur.dow == 6)
+        let tuesday = try s.openSlot(plan: pid, week: 1, dow: 1)
+        #expect(tuesday.isLocked)
+    }
+
+    @Test func startedWorkoutStaysOpenAfterSundayMovesAhead() throws {
+        var s = fresh()
+        let pid = try makePlan(&s, days: [1, 6], [("Bench Press", 1, 2), ("Squat", 6, 1)])
+        let bench = ex(s, "Bench Press")
+        let i = try #require(s.plans.firstIndex { $0.id == pid })
+        s.plans[i].days = [1, 6]
+        let opened = try s.openSlot(plan: pid, week: 1, dow: 1)
+        let sid = try #require(opened.sessionID)
+        try s.logSet(session: sid, exercise: bench, setNum: 1, repsDone: 8, weightUsed: 60, today: T0)
+        s.normalizeDayOrder()
+        #expect(s.currentSlot(plan: s.plan(pid)!)?.dow == 6)
+        let reopened = try s.openSlot(plan: pid, week: 1, dow: 1)
+        #expect(reopened.isLocked == false)
+        #expect(s.calendar(plan: pid, today: T0)[0].days[1].isLocked == false)
+    }
+
+    @MainActor @Test func mondayFirstPlanDaysAreReorderedOnLoad() throws {
+        var s = fresh()
+        let pid = try makePlan(&s, days: [1, 6], [("Squat", 6, 1)])
+        s.plans[s.plans.firstIndex { $0.id == pid }!].days = [1, 6]
+        let loaded = try StateStore.decode(JSONEncoder().encode(s))
+        #expect(loaded.plan(pid)?.days == [6, 1])
+    }
+
     @Test func unloggingReopensSessionAndRemovesNextTargets() throws {
         var s = fresh()
         let pid = try makePlan(&s, [("Squat", 0, 1)])

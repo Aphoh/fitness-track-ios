@@ -262,6 +262,12 @@ extension AppState {
         return nil
     }
 
+    /// A started session stays open even if it falls after the current slot (e.g. after plan days are reordered).
+    func hasLiveSets(_ s: WorkoutSession?) -> Bool {
+        guard let s else { return false }
+        return loggedSets.contains { $0.sessionID == s.id && $0.isLive }
+    }
+
     struct SlotInfo: Equatable { var sessionID: Int?; var isCurrent: Bool; var isLocked: Bool }
 
     /// GET /sessions/slot — finds the session for (plan, week, day), creating a
@@ -274,8 +280,8 @@ extension AppState {
         let reqIdx = (week - 1) * days.count + dayIdx
         let curIdx = cur.map { ($0.week - 1) * days.count + days.firstIndex(of: $0.dow)! } ?? Int.max
         let isCurrent = cur?.week == week && cur?.dow == dow
-        let isLocked = reqIdx > curIdx
         var s = session(plan: planID, week: week, dow: dow)
+        let isLocked = reqIdx > curIdx && !hasLiveSets(s)
         if s == nil && !isLocked {
             let new = WorkoutSession(id: newID(), planID: planID, date: nil, weekNum: week, sessionDow: dow)
             sessions.append(new)

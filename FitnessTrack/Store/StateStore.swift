@@ -153,14 +153,19 @@ final class StateStore {
 
     static func decode(_ data: Data) throws -> AppState {
         let dec = JSONDecoder()
-        if let s = try? dec.decode(AppState.self, from: data), s.format == AppState.format { return s }
+        if var s = try? dec.decode(AppState.self, from: data), s.format == AppState.format {
+            s.normalizeDayOrder()
+            return s
+        }
         // Also accept a FitnessTrack web export as a state file.
         if let ft = try? dec.decode(FTExport.self, from: data) {
             var s = AppState.seeded(today: LocalDate.today())
             try s.importFT(ft, today: LocalDate.today())
             return s
         }
-        return try dec.decode(AppState.self, from: data)
+        var s = try dec.decode(AppState.self, from: data)
+        s.normalizeDayOrder()
+        return s
     }
 
     /// Use an existing state file (e.g. one already in iCloud Drive) — replaces the in-memory state with its contents.
@@ -268,7 +273,8 @@ final class StateStore {
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         guard let data = try Self.coordinatedRead(url) else { throw EngineError.invalid("Couldn't read the file") }
         let dec = JSONDecoder()
-        if let s = try? dec.decode(AppState.self, from: data), s.format == AppState.format {
+        if var s = try? dec.decode(AppState.self, from: data), s.format == AppState.format {
+            s.normalizeDayOrder()
             try replaceState(s)
             return .init(plans: s.plans.count, sessions: s.sessions.count, sets: s.loggedSets.count, createdExercises: 0)
         }
