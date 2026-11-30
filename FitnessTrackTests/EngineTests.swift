@@ -74,6 +74,20 @@ struct SessionLifecycleTests {
         #expect(try s.openSlot(plan: pid, week: 1, dow: 1).isLocked)
     }
 
+    @Test func startedWorkoutStaysOpenAfterSundayMovesAhead() throws {
+        var s = fresh()
+        let pid = try makePlan(&s, days: [1, 6], [("Bench Press", 1, 2), ("Squat", 6, 1)])
+        let bench = ex(s, "Bench Press")
+        let i = try #require(s.plans.firstIndex { $0.id == pid })
+        s.plans[i].days = [1, 6]
+        let sid = try #require(s.openSlot(plan: pid, week: 1, dow: 1).sessionID)
+        try s.logSet(session: sid, exercise: bench, setNum: 1, repsDone: 8, weightUsed: 60, today: T0)
+        s.normalizeDayOrder()
+        #expect(s.currentSlot(plan: s.plan(pid)!)?.dow == 6)
+        #expect(try s.openSlot(plan: pid, week: 1, dow: 1).isLocked == false)
+        #expect(s.calendar(plan: pid, today: T0)[0].days[1].isLocked == false)
+    }
+
     @MainActor @Test func mondayFirstPlanDaysAreReorderedOnLoad() throws {
         var s = fresh()
         let pid = try makePlan(&s, days: [1, 6], [("Squat", 6, 1)])

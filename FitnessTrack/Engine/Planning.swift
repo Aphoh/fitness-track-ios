@@ -222,7 +222,7 @@ extension AppState {
                     Set(loggedSets.filter { $0.sessionID == sess.id && !$0.skipped && $0.repsDone != nil && $0.weightUsed != nil }.map(\.exerciseID)).count
                 } ?? 0
                 return CalendarDay(dayOfWeek: d, date: s?.date ?? (isCurrent ? today : nil), isCurrent: isCurrent,
-                                   isLocked: (w - 1) * days.count + idx > curIdx, scheduledCount: scheduled[d] ?? 0,
+                                   isLocked: (w - 1) * days.count + idx > curIdx && !hasLiveSets(s), scheduledCount: scheduled[d] ?? 0,
                                    session: s, loggedExerciseCount: logged)
             }
             return CalendarWeek(weekNum: w, startDate: dated.min(), endDate: dated.max(), days: cells)
